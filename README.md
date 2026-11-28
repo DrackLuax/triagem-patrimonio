@@ -53,7 +53,7 @@ Dicas:
 ## Publicar com GitHub Pages (HTTPS é obrigatório para a câmera)
 
 Settings → Pages → *Deploy from a branch* → `main` / `(root)`.
-O endereço fica `https://SEU-USUARIO.github.io/triagem-patrimonio/`.
+O endereço fica `https://drackluax.github.io/triagem-patrimonio/`.
 
 ## Desenvolvimento
 
