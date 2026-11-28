@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f1419">
+  <meta name="description" content="Triagem de livros por número de patrimônio: lê código de barras ou número impresso e avisa se o item está na lista de doação.">
+  <title>Triagem de Patrimônio</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <!-- ===================== TELA INICIAL / PREPARAÇÃO ===================== -->
+  <section id="tela-inicio" class="tela ativa" aria-labelledby="t-inicio">
+    <div class="inicio-conteudo">
+      <header class="marca">
+        <div class="marca-icone" aria-hidden="true">
+          <svg viewBox="0 0 48 48"><rect x="6" y="10" width="36" height="28" rx="5" fill="none" stroke="currentColor" stroke-width="3"/><path d="M13 18v12M18 18v12M22 18v12M27 18v12M31 18v12M35 18v12" stroke="currentColor" stroke-width="2.5"/></svg>
+        </div>
+        <div>
+          <h1 id="t-inicio">Triagem de Patrimônio</h1>
+          <p class="sub">Aponte para a plaqueta e o celular diz se o livro vai para a doação.</p>
+        </div>
+      </header>
+
+      <ol class="passos">
+        <li class="passo" id="passo-lista">
+          <div class="passo-num">1</div>
+          <div class="passo-corpo">
+            <h2>Lista de doação</h2>
+            <p id="lista-status" class="status-lista">Nenhuma lista carregada neste aparelho.</p>
+            <label class="btn btn-sec arquivo">
+              <input type="file" id="arq-lista" accept=".json,.csv,.txt,application/json,text/csv,text/plain">
+              <span id="arq-lista-rotulo">Carregar arquivo da lista</span>
+            </label>
+            <p class="dica">Use o arquivo <code>lista_doacao.json</code>. A lista fica salva só neste celular.</p>
+          </div>
+        </li>
+        <li class="passo">
+          <div class="passo-num">2</div>
+          <div class="passo-corpo">
+            <h2>Quem está lendo</h2>
+            <input type="text" id="operador" class="campo" placeholder="Seu nome ou apelido" autocomplete="name" maxlength="40">
+            <p class="dica">Aparece no relatório para saber quem conferiu cada livro.</p>
+          </div>
+        </li>
+        <li class="passo">
+          <div class="passo-num">3</div>
+          <div class="passo-corpo">
+            <h2>Começar</h2>
+            <button id="btn-iniciar" class="btn btn-pri btn-grande" disabled>Abrir câmera</button>
+            <p id="ocr-status" class="dica">Preparando leitor de texto…</p>
+          </div>
+        </li>
+      </ol>
+
+      <nav class="links-inicio">
+        <button class="link" data-abrir="tela-relatorio">Relatório</button>
+        <button class="link" data-abrir="tela-config">Configurações</button>
+      </nav>
+      <p class="rodape-inicio"><span id="offline-status">Verificando modo offline…</span> · <span id="versao"></span></p>
+    </div>
+  </section>
+
+  <!-- ===================== TELA DE LEITURA ===================== -->
+  <section id="tela-leitura" class="tela" aria-label="Leitura">
+    <div class="camera">
+      <video id="video" playsinline muted autoplay></video>
+      <div class="mascara" aria-hidden="true">
+        <div class="guia" id="guia">
+          <span class="canto c1"></span><span class="canto c2"></span><span class="canto c3"></span><span class="canto c4"></span>
+          <div class="laser"></div>
+        </div>
+        <p class="guia-texto" id="guia-texto">Enquadre o número ou o código de barras</p>
+      </div>
+
+      <header class="barra-topo">
+        <button class="icone-btn" id="btn-voltar" aria-label="Voltar">
+          <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="contador" aria-live="polite">
+          <strong id="cont-doados">0</strong><span>/<span id="cont-total">0</span> doados lidos</span>
+        </div>
+        <div class="chips">
+          <span class="chip" id="chip-modo">Auto</span>
+        </div>
+      </header>
+
+      <div class="leitura-dica" id="leitura-dica" aria-live="polite"></div>
+
+      <!-- Resultado em tela cheia -->
+      <div class="resultado" id="resultado" hidden>
+        <div class="resultado-caixa">
+          <div class="resultado-icone" id="res-icone" aria-hidden="true"></div>
+          <div class="resultado-status" id="res-status"></div>
+          <div class="resultado-destino" id="res-destino"></div>
+          <div class="resultado-codigo" id="res-codigo"></div>
+          <div class="resultado-titulo" id="res-titulo"></div>
+          <div class="resultado-extra" id="res-extra"></div>
+          <div class="resultado-acoes" id="res-acoes" hidden>
+            <button class="btn btn-ok" id="btn-confirma-sim">É este número</button>
+            <button class="btn btn-sec" id="btn-confirma-nao">Não é / ler de novo</button>
+          </div>
+        </div>
+      </div>
+
+      <footer class="barra-base">
+        <button class="ctrl" id="btn-lanterna" aria-pressed="false">
+          <svg viewBox="0 0 24 24"><path d="M9 2h6l-1 6h3l-7 14 1-9H8z" fill="currentColor"/></svg><span>Lanterna</span>
+        </button>
+        <button class="ctrl ctrl-central" id="btn-digitar">
+          <svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7 10h1M11 10h1M15 10h1M7 14h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Digitar</span>
+        </button>
+        <button class="ctrl" id="btn-pausa" aria-pressed="false">
+          <svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg><span>Pausar</span>
+        </button>
+      </footer>
+
+      <div class="ultimo" id="ultimo" hidden></div>
+    </div>
+  </section>
+
+  <!-- ===================== DIGITAR NÚMERO ===================== -->
+  <dialog id="dlg-digitar" class="dialogo">
+    <form method="dialog" id="form-digitar">
+      <h2>Digitar número</h2>
+      <p class="dica">Ex.: 12345678 ou AP123456</p>
+      <input type="text" id="campo-numero" class="campo campo-num" inputmode="text" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="Número do patrimônio" required>
+      <div class="dialogo-acoes">
+        <button type="button" class="btn btn-sec" value="cancelar" id="btn-digitar-cancelar">Cancelar</button>
+        <button type="submit" class="btn btn-pri" value="ok">Verificar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ===================== RELATÓRIO ===================== -->
+  <section id="tela-relatorio" class="tela tela-painel" aria-labelledby="t-rel">
+    <header class="painel-topo">
+      <button class="icone-btn" data-voltar aria-label="Voltar">
+        <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <h1 id="t-rel">Relatório</h1>
+    </header>
+    <div class="painel-corpo">
+      <div class="progresso-card">
+        <div class="progresso-numeros">
+          <strong id="rel-doados">0</strong>
+          <span>de <span id="rel-total">0</span> livros da doação já conferidos</span>
+        </div>
+        <div class="barra"><div class="barra-preench" id="rel-barra"></div></div>
+        <div class="metricas">
+          <div><span class="m-valor" id="rel-faltam">0</span><span class="m-rot">faltam</span></div>
+          <div><span class="m-valor vermelho" id="rel-nao">0</span><span class="m-rot">não doados lidos</span></div>
+          <div><span class="m-valor ambar" id="rel-confira">0</span><span class="m-rot">conferidos à mão</span></div>
+          <div><span class="m-valor" id="rel-leituras">0</span><span class="m-rot">leituras no total</span></div>
+        </div>
+        <p class="dica" id="rel-origem"></p>
+      </div>
+
+      <div class="grupo-botoes">
+        <button class="btn btn-pri" id="btn-exportar">Exportar registros (CSV)</button>
+        <label class="btn btn-sec arquivo">
+          <input type="file" id="arq-importar" accept=".csv,text/csv" multiple>
+          <span>Juntar registros de outro celular</span>
+        </label>
+      </div>
+      <p class="dica">Cada celular guarda as próprias leituras. No fim, exporte o CSV dos outros dois celulares e junte aqui para ver o total da equipe e o que ainda falta.</p>
+
+      <h2 class="secao">Livros da doação ainda não lidos</h2>
+      <input type="search" id="busca-faltam" class="campo" placeholder="Filtrar por número ou título">
+      <ul class="lista-faltam" id="lista-faltam"></ul>
+      <button class="btn btn-sec" id="btn-exportar-faltam">Exportar lista do que falta (CSV)</button>
+
+      <h2 class="secao">Últimas leituras</h2>
+      <ul class="lista-leituras" id="lista-leituras"></ul>
+
+      <button class="btn btn-perigo" id="btn-limpar">Apagar registros deste celular</button>
+    </div>
+  </section>
+
+  <!-- ===================== CONFIGURAÇÕES ===================== -->
+  <section id="tela-config" class="tela tela-painel" aria-labelledby="t-cfg">
+    <header class="painel-topo">
+      <button class="icone-btn" data-voltar aria-label="Voltar">
+        <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <h1 id="t-cfg">Configurações</h1>
+    </header>
+    <div class="painel-corpo">
+      <h2 class="secao">Avisos</h2>
+      <label class="opcao"><span>Falar o resultado</span><input type="checkbox" id="cfg-voz" checked></label>
+      <label class="opcao"><span>Som (bipe)</span><input type="checkbox" id="cfg-som" checked></label>
+      <label class="opcao"><span>Vibrar</span><input type="checkbox" id="cfg-vibrar" checked></label>
+      <button class="btn btn-sec" id="btn-testar-avisos">Testar avisos</button>
+
+      <h2 class="secao">Leitura</h2>
+      <label class="opcao opcao-select"><span>Modo</span>
+        <select id="cfg-modo">
+          <option value="auto">Código de barras + número impresso</option>
+          <option value="barcode">Só código de barras</option>
+          <option value="ocr">Só número impresso</option>
+        </select>
+      </label>
+      <label class="opcao"><span>Pedir 2 leituras iguais do texto (mais seguro)</span><input type="checkbox" id="cfg-dupla" checked></label>
+      <label class="opcao opcao-select"><span>Pausa após cada resultado</span>
+        <select id="cfg-pausa">
+          <option value="900">Curta (0,9 s)</option>
+          <option value="1500" selected>Média (1,5 s)</option>
+          <option value="2500">Longa (2,5 s)</option>
+        </select>
+      </label>
+
+      <h2 class="secao">Lista</h2>
+      <p id="cfg-lista-info" class="dica"></p>
+      <button class="btn btn-perigo" id="btn-remover-lista">Remover lista deste celular</button>
+
+      <h2 class="secao">Sobre</h2>
+      <p class="dica">Funciona sem internet depois da primeira abertura. Nenhuma imagem ou número sai do aparelho.</p>
+    </div>
+  </section>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="js/matcher.js"></script>
+  <script src="vendor/zxing/zxing-reader.js"></script>
+  <script src="vendor/tesseract/tesseract.min.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

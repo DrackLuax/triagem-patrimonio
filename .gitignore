@@ -1,0 +1,18 @@
+# ===== NUNCA enviar dados reais do órgão =====
+# Lista de patrimônios gerada a partir do termo, termos em PDF e relatórios exportados
+dados/*
+!dados/exemplo_lista.json
+!dados/LEIA-ME.md
+*.pdf
+lista_doacao*.json
+lista_doacao*.csv
+triagem_*.csv
+faltam_*.csv
+
+# Sistema / editores
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+__pycache__/
+node_modules/

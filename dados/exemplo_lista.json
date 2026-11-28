@@ -1,0 +1,12 @@
+{
+  "formato": "triagem-patrimonio/1",
+  "origem": "exemplo-ficticio",
+  "gerado_em": "2026-01-01T00:00:00",
+  "total_itens": 4,
+  "itens": [
+    { "p": "12345678", "t": "LIVRO DE EXEMPLO 1" },
+    { "p": "87654321", "t": "LIVRO DE EXEMPLO 2" },
+    { "p": "AP123456", "t": "LIVRO DE EXEMPLO 3" },
+    { "p": "AP000777", "t": "LIVRO DE EXEMPLO 4" }
+  ]
+}
